@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Français Progressif 2</title>
+  <link rel="stylesheet" href="src/app.css">
+  <script defer src="resources/course.js"></script>
+  <script defer src="src/icons.js"></script>
+  <script defer src="src/app.js"></script>
+</head>
+<body>
+  <aside id="sidebar" aria-label="Course contents">
+    <div class="brand">
+      <svg viewBox="0 0 40 36" width="36" aria-hidden="true">
+        <path fill="#2859df" d="M2 6q9 0 16 5v22q-7-5-16-5zM38 6q-9 0-16 5v22q7-5 16-5z"/>
+        <path fill="#ff775f" d="M10 0q7 1 10 6 3-5 10-6v5q-5 1-10 5-5-4-10-5z"/>
+      </svg>
+      <span lang="fr">Français Progressif</span><b>2</b>
+      <button class="mobile" data-action="menu" data-icon="close" aria-label="Close menu"></button>
+    </div>
+    <div class="summary">
+      <div id="progress"></div>
+      <label class="search"><span data-icon="search"></span><input type="search" id="search" placeholder="Search lessons" aria-label="Search lessons"><kbd>/</kbd></label>
+    </div>
+    <nav id="lessons" aria-label="Lessons"></nav>
+    <button class="settings" data-action="settings"><span data-icon="settings"></span>Settings &amp; backup</button>
+  </aside>
+  <button class="veil" data-action="menu" aria-label="Hide menu"></button>
+  <div id="workspace">
+    <header>
+      <button data-action="menu" data-icon="sidebar" title="Toggle course menu" aria-label="Toggle course menu"></button>
+      <div id="crumbs"></div>
+      <div class="tools">
+        <button data-action="review" aria-label="Review"><span data-icon="repeat"></span><span>Review</span><small id="due"></small></button>
+        <button data-action="notebook" aria-label="Notebook"><span data-icon="book"></span><span>Notebook</span></button>
+        <button data-action="library" aria-label="Library"><span data-icon="library"></span><span>Library</span></button>
+      </div>
+    </header>
+    <main id="main"></main>
+  </div>
+  <dialog id="panel" aria-labelledby="panel-title"></dialog>
+  <div id="notice" role="status"></div>
+  <noscript>Enable JavaScript to use this course.</noscript>
+</body>
+</html>
