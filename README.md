@@ -1,4 +1,6 @@
-# Français Progressif 2
+# Parlivo
+
+Parlivo is a French learning web app with searchable lessons, audio and video practice, and progress tracking. The current course is Français Progressif 2.
 
 The app runs from `index.html` with plain HTML, CSS and JavaScript. No build step is required.
 

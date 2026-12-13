@@ -131,7 +131,7 @@ function go(index, tab, task) {
 
 function render() {
   const u = current(), s = record();
-  document.title = label(u) + ' · Français Progressif 2';
+  document.title = label(u) + ' · Parlivo';
   $('#crumbs').innerHTML = `My course ${icon('right',15)} <strong>Part ${pad(part(state.current))}</strong>`;
   const names = {video:'Video',course:'Lesson sheet',tasks:'Exercises',annex:'Annex'};
   const icons = {video:'video',course:'read',tasks:'tasks',annex:'attach'};
