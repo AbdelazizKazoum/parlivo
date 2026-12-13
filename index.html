@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Parlivo · Learn French</title>
   <link rel="stylesheet" href="src/app.css">
+  <link rel="stylesheet" href="src/workspace.css">
   <script defer src="resources/course.js"></script>
+  <script defer src="resources/quick.js"></script>
   <script defer src="src/icons.js"></script>
+  <script defer src="src/workspace.js"></script>
+  <script defer src="src/practice.js"></script>
   <script defer src="src/app.js"></script>
 </head>
 <body>
@@ -20,6 +24,7 @@
       <button class="mobile" data-action="menu" data-icon="close" aria-label="Close menu"></button>
     </div>
     <div class="summary">
+      <button data-action="home" class="home-link"><span data-icon="home"></span>Dashboard</button>
       <div id="progress"></div>
       <label class="search"><span data-icon="search"></span><input type="search" id="search" placeholder="Search lessons" aria-label="Search lessons"><kbd>/</kbd></label>
     </div>
@@ -32,9 +37,11 @@
       <button data-action="menu" data-icon="sidebar" title="Toggle course menu" aria-label="Toggle course menu"></button>
       <div id="crumbs"></div>
       <div class="tools">
+        <button data-action="deck" aria-label="Flashcards" title="Flashcards"><span data-icon="cards"></span><span>Flashcards</span></button>
         <button data-action="review" aria-label="Review"><span data-icon="repeat"></span><span>Review</span><small id="due"></small></button>
         <button data-action="notebook" aria-label="Notebook"><span data-icon="book"></span><span>Notebook</span></button>
         <button data-action="library" aria-label="Library"><span data-icon="library"></span><span>Library</span></button>
+        <button data-action="theme" aria-label="Dark mode" title="Toggle dark mode" data-icon="moon"></button>
       </div>
     </header>
     <main id="main"></main>

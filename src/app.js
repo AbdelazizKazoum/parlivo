@@ -29,6 +29,7 @@ function readState(json) {
   const raw = JSON.parse(json);
   if (raw?.version !== 1 || !Array.isArray(raw.units)) throw Error('Invalid backup');
   const state = {
+    ...readWorkspace(raw),
     version: 1, current: units[raw.current] ? Number(raw.current) : 1,
     speed: [0.75,1,1.25,1.5,1.75,2].includes(raw.speed) ? raw.speed : 1,
     units: units.map((u,i) => {
@@ -54,7 +55,7 @@ function readState(json) {
 }
 let state;
 try {
-  state = readState(localStorage.getItem(storageKey) || '{"version":1,"units":[]}');
+  state = readState(localStorage.getItem(storageKey) || '{"version":1,"units":[],"home":true}');
 } catch {
   state = readState('{"version":1,"units":[]}');
   notify('Could not open local progress. Use Settings to import a backup.');
@@ -83,11 +84,12 @@ function updateProgress() {
 
 function renderMenu(scroll = false) {
   updateProgress();
+  $('.home-link').setAttribute('aria-pressed',state.home);
   const query = normalize($('#search').value.trim());
   const rows = units.map((u,i) => {
     const s = state.units[i];
     if (!normalize([label(u),u.number,u.title,u.topic].join(' ')).includes(query)) return '';
-    const active = i === state.current;
+    const active = !state.home && i === state.current;
     const status = finished(s) ? icon('check',15) : active ? icon('play',12) : '';
     const name = u.number ? u.title : label(u);
     return `<button data-unit="${i}" class="lesson ${finished(s) ? 'complete' : ''}" ${active ? 'aria-current="step"' : ''}>
@@ -122,6 +124,7 @@ function go(index, tab, task) {
   document.body.classList.remove('show-menu');
   $('#search').value = '';
   state.current = index;
+  state.home = false;
   if (tab) record().tab = tab;
   if (task !== undefined) record().task = task;
   save();
@@ -132,9 +135,10 @@ function go(index, tab, task) {
 function render() {
   const u = current(), s = record();
   document.title = label(u) + ' · Parlivo';
-  $('#crumbs').innerHTML = `My course ${icon('right',15)} <strong>Part ${pad(part(state.current))}</strong>`;
+  $('#crumbs').innerHTML = `<button data-action="home" aria-label="Dashboard">${icon('home')}</button> ${icon('right',15)} <strong>Part ${pad(part(state.current))}</strong>`;
   const names = {video:'Video',course:'Lesson sheet',tasks:'Exercises',annex:'Annex'};
   const icons = {video:'video',course:'read',tasks:'tasks',annex:'attach'};
+  const quizButton = checks[u.number] ? `<button data-quiz="${state.current}">${icon('bolt',16)}Quick quiz</button>` : '';
   const items = tabs(u).map(key => `<button data-tab="${key}" aria-pressed="${s.tab===key}">
     ${icon(icons[key])}${names[key]}${key==='tasks' ? '<small>'+u.tasks.length+'</small>' : ''}</button>`).join('');
   $('#main').innerHTML = `<div class="heading">
@@ -147,7 +151,7 @@ function render() {
     </div>
     <h1 lang="fr">${u.title}</h1>
     <p class="topic" lang="fr">${u.topic}</p>
-    <nav class="tabs" aria-label="Lesson sections">${items}</nav>
+    <nav class="tabs" aria-label="Lesson sections">${items}${quizButton}</nav>
     <section id="content"></section>`;
   if (s.tab === 'tasks') renderTask();
   else if (s.tab === 'video') renderVideo();
@@ -164,6 +168,7 @@ function forward() {
 function footer() {
   const [attr,value,name] = forward();
   return `<div class="footer"><button data-action="note">${icon('note')} ${record().note ? 'Edit note' : 'Add a note'}</button>
+    ${record().tab==='video'?'<button data-action="replay">'+icon('repeat')+' Replay 10s</button>':''}
     <button class="primary" data-${attr}="${value}">${name} ${icon('arrow')}</button></div>`;
 }
 
@@ -237,6 +242,7 @@ function renderTask() {
     ${player(u.tracks, task.audio)}
     <div class="paper">${pages(task.prompt,task.name)}</div>
     <label class="field">Your answer<textarea id="answer" lang="fr" spellcheck="false" rows="5" placeholder="Type your answers here, or work on paper…">${escapeText(r.text)}</textarea></label>
+    ${accentBar('answer')}
     ${r.previous ? '<details class="previous"><summary>Previous answer'+icon('down')+'</summary><p>'+escapeText(r.previous)+'</p></details>' : ''}
     <div class="footer"><button data-action="note">${icon('note')} Lesson notes</button>
       <button class="primary" data-action="reveal">${r.shown ? 'Hide feedback' : task.key.length ? 'Finish & show correction' : 'Finish & self-check'} ${icon('check')}</button></div>
@@ -258,22 +264,30 @@ function feedback() {
       <button data-action="again" aria-pressed="${!!r.due && !r.level}">${icon('repeat')} Practice again</button>
       <button data-action="got" aria-pressed="${!!r.level}">${icon('check')} Got it</button>
       ${r.due ? `<button class="primary" data-${attr}="${value}">${name} ${icon('arrow')}</button>` : ''}
-    </div>${all && current().annex ? '<button data-tab="annex">Explore the annex →</button>' : ''}`;
+    </div>${all && checks[current().number] ? '<button data-quiz="'+state.current+'">Test yourself · Quick quiz →</button>' : ''}
+    ${all && current().annex ? '<button data-tab="annex">Explore the annex →</button>' : ''}`;
 }
 
 function rate(got) {
   const r = response();
+  logActivity('exercise-'+state.current+'-'+record().task);
   if (!r.due || got !== !!r.level || r.due <= Date.now()) {
     r.level = got ? Math.min(4,r.level+1) : 0;
     r.due = Date.now() + [0,1,3,7,14][r.level]*86400000;
   }
   save();
   renderMenu();
+  document.querySelectorAll('[data-task]').forEach((button,j) => {
+    const item = record().responses[j];
+    button.className = item.due ? (item.level ? 'learned' : 'retry') : '';
+  });
+  $('.taskbar span').textContent = record().responses.filter(item=>item.due).length+' / '+record().responses.length+' checked';
   feedback();
   $('#feedback').lastElementChild.scrollIntoView({block:'nearest'});
 }
 
 function show(title, body, wide = false) {
+  document.querySelectorAll('video,audio').forEach(el=>el.pause());
   panel.classList.toggle('wide',wide);
   panel.innerHTML = `<div class="line"><h2 id="panel-title">${title}</h2><button data-action="close" aria-label="Close">${icon('close',22)}</button></div>${body}`;
   panel.showModal();
@@ -295,11 +309,21 @@ function notebook() {
     ${list || '<p>Bookmark a lesson or add a note to see it here.</p>'}`);
 }
 function note() {
+  const stamp = $('video') ? Math.floor($('video').currentTime) : null;
   show('Lesson notes',`<strong>${current().title}</strong>
     <p>Write a rule in your own words or collect useful phrases.</p>
     <textarea rows="10" id="note" lang="fr" placeholder="Mes notes…">${escapeText(record().note)}</textarea>
+    ${accentBar('note')}
+    ${stamp!==null ? '<button data-stamp="'+stamp+'">+ Timestamp '+time(stamp)+'</button><div id="moments" class="ratings"></div>' : ''}
     <div class="footer">Saved locally<button class="primary" data-action="close">Done</button></div>`);
   $('#note').focus();
+  renderMoments();
+}
+function renderMoments() {
+  if (!$('#moments')) return;
+  const stamps = [...record().note.matchAll(/\[(\d{1,3}):([0-5]\d)\]/g)].map(match=>Number(match[1])*60+Number(match[2]));
+  $('#moments').innerHTML = [...new Set(stamps)].filter(t=>t<current().duration)
+    .map(t=>`<button data-jump="${t}">${icon('play',12)}${time(t)}</button>`).join('');
 }
 function library() {
   const titles = ['Le cours','Exercices, tests et examens','Les corrections','Les annexes'];
@@ -315,7 +339,7 @@ function settings() {
     <button class="primary" data-action="export">Export progress</button>
     <label class="field">Restore from a backup<input id="import" type="file" accept=".json"></label>
     <p>A lesson counts as complete once you rate all its exercises. Use Review to revisit difficult ones.</p>
-    <p>Press / to search lessons. Esc closes a panel.</p>`);
+    <p>Press / or Ctrl + K to search lessons. Esc closes a panel. On the dashboard, choose Edit goal to set your daily target.</p>`);
 }
 function backup() {
   const link = document.createElement('a');
@@ -331,7 +355,9 @@ async function restore(file) {
     if (confirm('Replace current progress with this backup?')) {
       $('video')?.remove();
       state = next;
-      go(state.current);
+      theme();
+      if (state.home) home();
+      else go(state.current);
     }
   } catch { alert('Could not read this backup. Choose a progress JSON exported by this app.'); }
 }
@@ -340,6 +366,11 @@ function play() {
   $('video').play().catch(() => notify('Could not play the video. Check the Videos folder.'));
 }
 const actions = {
+  home, deck, quiz, goal, studyCards, flip, keepCard,
+  nextQuestion: () => { session.index++; question(); },
+  newCard: () => editCard(),
+  theme: () => { state.dark = !state.dark; theme(); save(); },
+  replay: () => jumpTo($('video').currentTime-10),
   menu: () => document.body.classList.toggle(mobile.matches ? 'show-menu':'hide-menu'),
   close: () => panel.close(), review, notebook, library, settings, note, export:backup, play,
   full: () => {
@@ -380,6 +411,15 @@ document.addEventListener('click', event => {
   if (!target) return;
   const d = target.dataset;
   if (d.action) actions[d.action]();
+  else if (d.goal) { state.goal=Number(d.goal); save(); panel.close(); dashboard(); }
+  else if (d.char) insertAccent(d);
+  else if (d.quiz) startQuiz(d.quiz);
+  else if (d.choice) answerQuiz(target);
+  else if (d.edit) editCard(Number(d.edit));
+  else if (d.remove && confirm('Delete this flashcard?')) { state.cards.splice(Number(d.remove),1); save(); deck(); }
+  else if (d.recall) recall(d.recall==='good');
+  else if (d.jump) { panel.close(); jumpTo(Number(d.jump)); }
+  else if (d.stamp) insertAccent({field:'note',char:'['+time(Number(d.stamp))+'] '});
   else if (d.unit) go(Number(d.unit));
   else if (d.tab) go(state.current,d.tab);
   else if (d.task) go(state.current,'tasks',Number(d.task));
@@ -400,7 +440,7 @@ document.addEventListener('input', ({target}) => {
   switch (target.id) {
     case 'search': renderMenu(); return;
     case 'answer': response().text = target.value; break;
-    case 'note': record().note = target.value; break;
+    case 'note': record().note = target.value; renderMoments(); break;
     case 'speed': state.speed = Number(target.value); $('video').playbackRate = state.speed; break;
     case 'seek':
       $('video').currentTime = Number(target.value);
@@ -415,7 +455,7 @@ document.addEventListener('input', ({target}) => {
 document.addEventListener('keydown', e => {
   if (!units.length || panel.open) return;
   if (e.key === 'Escape') document.body.classList.remove('show-menu');
-  if (e.key !== '/' || e.target.matches('input, textarea, select')) return;
+  if (!(e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key==='k')) || e.target.matches('input, textarea, select')) return;
   e.preventDefault();
   document.body.classList.remove('hide-menu');
   document.body.classList.toggle('show-menu',mobile.matches);
@@ -425,12 +465,20 @@ document.addEventListener('play', e => {
   document.querySelectorAll('video,audio').forEach(el => { if (el!==e.target) el.pause(); });
 }, true);
 window.addEventListener('pagehide', rememberPosition);
-panel.addEventListener('close', () => panel.querySelectorAll('audio').forEach(el => el.pause()));
+panel.addEventListener('close', () => {
+  panel.querySelectorAll('audio').forEach(el => el.pause());
+  if (state.home && !panel.open) dashboard();
+});
 document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon,19));
 if (units.length) {
+  theme();
   renderMenu(true);
-  render();
-  setInterval(updateProgress,60000);
+  if (state.home) dashboard();
+  else render();
+  setInterval(() => {
+    updateProgress();
+    if (state.home && !panel.open && !$('#main').contains(document.activeElement)) dashboard();
+  },60000);
 } else {
   document.body.innerHTML = `<main><h1>Course files missing</h1>
     <p>Extract your private course archive beside <code>index.html</code>.

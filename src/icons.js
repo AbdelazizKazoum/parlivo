@@ -1,4 +1,10 @@
 const paths = {
+  home: 'M3 10l9-7 9 7v10H3zM10 20v-7h4v7',
+  moon: 'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z',
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+  cards: 'M3 8h15v12H3zM6 5h15v12M7 12h7M7 16h4',
+  bolt: 'M14 2 4 14h7l-1 8 10-13h-7Z',
+  plus: 'M12 4v16M4 12h16',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
   sidebar: 'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M9 3v18',
   close: 'M6 6l12 12M6 18L18 6',
