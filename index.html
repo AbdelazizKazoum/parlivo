@@ -6,11 +6,15 @@
   <title>Parlivo · Learn French</title>
   <link rel="stylesheet" href="src/app.css">
   <link rel="stylesheet" href="src/workspace.css">
+  <link rel="stylesheet" href="src/workbook.css">
   <script defer src="resources/course.js"></script>
   <script defer src="resources/quick.js"></script>
+  <script defer src="resources/workbook.js"></script>
   <script defer src="src/icons.js"></script>
   <script defer src="src/workspace.js"></script>
   <script defer src="src/practice.js"></script>
+  <script defer src="src/workbook.js"></script>
+  <script defer src="src/insights.js"></script>
   <script defer src="src/app.js"></script>
 </head>
 <body>
@@ -25,6 +29,10 @@
     </div>
     <div class="summary">
       <button data-action="home" class="home-link"><span data-icon="home"></span>Dashboard</button>
+      <div class="study-links">
+        <button data-action="mistakes"><span data-icon="note"></span>Mistakes</button>
+        <button data-action="analytics"><span data-icon="chart"></span>Analytics</button>
+      </div>
       <div id="progress"></div>
       <label class="search"><span data-icon="search"></span><input type="search" id="search" placeholder="Search lessons" aria-label="Search lessons"><kbd>/</kbd></label>
     </div>

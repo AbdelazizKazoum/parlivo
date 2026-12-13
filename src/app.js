@@ -30,6 +30,7 @@ function readState(json) {
   if (raw?.version !== 1 || !Array.isArray(raw.units)) throw Error('Invalid backup');
   const state = {
     ...readWorkspace(raw),
+    quizHistory: loadQuizHistory(raw),
     version: 1, current: units[raw.current] ? Number(raw.current) : 1,
     speed: [0.75,1,1.25,1.5,1.75,2].includes(raw.speed) ? raw.speed : 1,
     units: units.map((u,i) => {
@@ -41,7 +42,12 @@ function readState(json) {
         task: Number.isInteger(saved.task) && u.tasks?.[saved.task] ? saved.task : 0,
         responses: (u.tasks || []).map((_,j) => {
           const r = saved.responses?.[j] || {};
+          const key = exerciseKey(i,j);
+          const savedWork = r.work ?? r.pendingWork;
           return {
+            work: loadWork(savedWork,key),
+            // Keep newer progress intact when the private answer pack is temporarily missing.
+            pendingWork: key ? undefined : savedWork,
             text: String(r.text ?? ''), previous: String(r.previous ?? ''), shown: !!r.shown,
             level: Number.isInteger(r.level) && r.level >= 0 && r.level <= 4 ? r.level : 0,
             due: Number.isFinite(r.due) && r.due > 0 && r.due < 1e14 ? r.due : 0
@@ -234,18 +240,24 @@ function renderReading() {
 
 function renderTask() {
   const u = current(), s = record(), r = response(), task = u.tasks[s.task];
+  const key = exerciseKey();
   const reviewed = s.responses.filter(item => item.due).length;
   const buttons = s.responses.map((item,j) => `<button data-task="${j}" aria-label="${u.tasks[j].name}"
     aria-pressed="${j===s.task}" class="${item.due ? (item.level ? 'learned':'retry') : ''}">${j+1}</button>`).join('');
   $('#content').innerHTML = `<div class="taskbar">${buttons}<span>${reviewed} / ${u.tasks.length} checked</span></div>
     <div class="line"><strong>${task.name}</strong>${pdf(task.prompt[0], 'Workbook')}</div>
     ${player(u.tracks, task.audio)}
-    <div class="paper">${pages(task.prompt,task.name)}</div>
+    <div class="work-area ${key?'interactive':''}">
+      <div class="paper">${pages(task.prompt,task.name)}</div>
+      ${key ? answerSheet(key) : ''}
+    </div>
+    ${key ? '<details class="free-text" '+(r.text?'open':'')+'><summary>Free writing & saved drafts '+icon('down',15)+'</summary>' : ''}
     <label class="field">Your answer<textarea id="answer" lang="fr" spellcheck="false" rows="5" placeholder="Type your answers here, or work on paper…">${escapeText(r.text)}</textarea></label>
     ${accentBar('answer')}
     ${r.previous ? '<details class="previous"><summary>Previous answer'+icon('down')+'</summary><p>'+escapeText(r.previous)+'</p></details>' : ''}
+    ${key?'</details>':''}
     <div class="footer"><button data-action="note">${icon('note')} Lesson notes</button>
-      <button class="primary" data-action="reveal">${r.shown ? 'Hide feedback' : task.key.length ? 'Finish & show correction' : 'Finish & self-check'} ${icon('check')}</button></div>
+      <button class="${key?'':'primary'}" data-action="reveal">${r.shown ? 'Hide feedback' : key ? 'Show original correction' : task.key.length ? 'Finish & show correction' : 'Finish & self-check'} ${icon('check')}</button></div>
     <section id="feedback" aria-live="polite"></section>`;
   if (r.shown) feedback();
 }
@@ -254,7 +266,7 @@ function feedback() {
   const s = record(), r = response(), task = current().tasks[s.task];
   const all = finished(s);
   const [attr,value,name] = all ? forward() : ['action','advance','Next exercise'];
-  $('#feedback').innerHTML = `<div class="line"><strong>${task.key.length ? 'Correction' : 'Self-check'}</strong>
+  $('#feedback').innerHTML = `${gradeReport()}<div class="line"><strong>${task.key.length ? 'Correction' : 'Self-check'}</strong>
     ${task.key.length ? pdf(task.key[0],'Answer book') : ''}</div>
     ${task.shared ? '<p>The book combines answers for exercises 5 and 6.</p>' : ''}
     ${task.key.length ? '<div class="paper">'+pages(task.key,'Correction')+'</div>' :
@@ -366,6 +378,7 @@ function play() {
   $('video').play().catch(() => notify('Could not play the video. Check the Videos folder.'));
 }
 const actions = {
+  grade, retryMissed:()=>startRetry(true), retryAll:()=>startRetry(false), analytics, mistakes,
   home, deck, quiz, goal, studyCards, flip, keepCard,
   nextQuestion: () => { session.index++; question(); },
   newCard: () => editCard(),
@@ -395,7 +408,7 @@ const actions = {
     save();
     renderTask();
     if (response().shown) $('#feedback').scrollIntoView({block:'start'});
-    else $('#answer').focus();
+    else ($('[data-part]:enabled') || $('[data-action="reveal"]')).focus();
   },
   again: () => rate(false), got: () => rate(true),
   advance: () => {
@@ -411,6 +424,10 @@ document.addEventListener('click', event => {
   if (!target) return;
   const d = target.dataset;
   if (d.action) actions[d.action]();
+  else if (d.accept) acceptAlternative(Number(d.accept));
+  else if (d.filter) mistakes(d.filter);
+  else if (d.redo) startQuiz(d.redo);
+  else if (d.work) revisit(Number(d.work), Number(d.taskIndex), d.revisit==='true');
   else if (d.goal) { state.goal=Number(d.goal); save(); panel.close(); dashboard(); }
   else if (d.char) insertAccent(d);
   else if (d.quiz) startQuiz(d.quiz);
@@ -427,6 +444,7 @@ document.addEventListener('click', event => {
   else if (d.notes) { go(Number(d.notes)); if (record().note) note(); }
   else if (d.review) {
     const r = state.units[d.review].responses[d.index];
+    if (r.work?.submitted) retryWork(r.work,exerciseKey(Number(d.review),Number(d.index)),false);
     if (r.shown && r.text) {
       r.previous = r.text;
       r.text = '';
@@ -437,6 +455,7 @@ document.addEventListener('click', event => {
 });
 
 document.addEventListener('input', ({target}) => {
+  if (target.matches('[data-part]')) return updateDraft(target);
   switch (target.id) {
     case 'search': renderMenu(); return;
     case 'answer': response().text = target.value; break;

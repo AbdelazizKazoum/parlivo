@@ -109,6 +109,10 @@ function dashboard() {
         ${quick('review','repeat','Workbook review',due+' due · '+checked+' of '+total+' rated')}
       </section>
       <section class="block">${stats()}</section>
+    </div>
+    <div class="study-summary">
+      ${quick('mistakes','note','Mistake notebook',mistakeList().filter(item=>item.open).length+' to revisit')}
+      ${quick('analytics','chart','Learning analytics','First attempts, retries and scores')}
     </div></div>`;
 }
 

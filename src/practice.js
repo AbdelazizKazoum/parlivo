@@ -33,7 +33,7 @@ function quiz() {
 function startQuiz(mode) {
   const pool = quizPool();
   const list = mode==='mixed' ? shuffled(pool).slice(0,5)
-    : pool.filter(q=>mode==='retry' ? state.answers[q.id]===false : q.unit===Number(mode));
+    : pool.filter(q=>mode==='retry' ? state.answers[q.id]===false : q.id===mode || q.unit===Number(mode));
   session = {list,index:0,score:0};
   question();
 }
@@ -64,6 +64,7 @@ function answerQuiz(button) {
   const q = session.list[session.index];
   const correct = button.dataset.choice==='true';
   state.answers[q.id] = correct;
+  (state.quizHistory[q.id] ??= []).push(correct);
   if (correct) session.score++;
   logActivity('quiz-'+q.id);
   save();
