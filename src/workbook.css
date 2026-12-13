@@ -1,0 +1,72 @@
+.home-link {margin-bottom:4px}
+.study-links,.filters,.sheet-title,.work-controls {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.study-links {margin-bottom:19px;gap:4px}
+.study-links button {flex:1;gap:6px;padding:8px 4px;font-size:13px}
+.study-links span {display:flex}
+.study-summary {display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:18px 0}
+.study-summary .shortcut {padding:16px 20px;border:1px solid var(--line);border-radius:14px}
+.study-summary .shortcut:first-child .tile {color:var(--orange);background:var(--warm)}
+.sheet,.report {border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px;min-width:0}
+.sheet {background:var(--soft)}
+.sheet-title {justify-content:space-between;color:var(--ink);font-size:17px}
+.sheet p,.report>p {font-size:14px;margin:6px 0 14px}
+.parts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.parts:has(textarea) {grid-template-columns:1fr}
+.parts.options {grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr))}
+.part {display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;min-width:0}
+.part span {min-width:23px;max-width:34%;text-align:center;overflow-wrap:anywhere}
+.part input,.part textarea,.part select {
+  margin:0;flex:1;min-width:0;background:var(--surface);color:var(--ink);width:100%;font-size:16px;
+  border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-weight:400;line-height:1.35
+}
+.part :disabled {opacity:.8}
+.sheet .accents {gap:4px;position:sticky;top:0;background:var(--soft);padding:7px 0}
+.sheet .accents button {background:var(--surface);padding:3px 9px}
+.work-controls {margin-top:16px;color:var(--muted);font-size:13px}
+.free-text {margin-top:14px;font-size:14px;color:var(--muted)}
+.free-text summary {padding:6px 0}
+.result {border-top:1px solid var(--line);padding:13px 0;display:flex;gap:15px;overflow-wrap:anywhere}
+.result b {min-width:32px;max-width:30%;text-align:center;border-radius:7px;padding:5px;align-self:flex-start}
+.result strong {font-size:13px}
+.hit b {background:var(--mint)}
+.hit b,.hit strong,.expected {color:var(--green)}
+.miss b {background:var(--warm)}
+.miss b,.miss strong {color:var(--orange)}
+.expected {margin-top:4px;display:flex;gap:5px;align-items:baseline}
+.report .text-btn {margin-top:5px;padding-left:0}
+.filters {gap:5px}
+.filters button {font-size:13px;padding:7px}
+.filters [aria-pressed=true] {background:var(--pale)}
+.mistake {border-top:1px solid var(--line);padding:18px 0 6px}
+.mistake h3 {font-size:16px;margin:9px 0 3px}
+.mistake p,.mistake .sheet-title {font-size:13px;color:var(--muted);margin:5px 0}
+.mistake .sheet-title button {color:var(--blue);padding:6px 0}
+.mistake summary {padding:6px 0;font-size:14px;border:0}
+.metrics {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metrics div {display:grid;gap:3px;border-radius:12px;background:var(--soft);padding:14px;color:var(--muted);font-size:13px}
+.metrics strong {font-size:26px;color:var(--ink)}
+.metrics ~ .entry progress {margin:0}
+.accuracy {border-collapse:collapse;width:100%;font-size:13px;text-align:right;margin-bottom:20px;font-variant-numeric:tabular-nums}
+.accuracy caption {text-align:left;color:var(--ink);font-size:15px;font-weight:600;margin-bottom:7px}
+.accuracy th:first-child {text-align:left}
+.accuracy th,.accuracy td {padding:9px 2px;border-bottom:1px solid var(--line)}
+@media(min-width:1240px) {
+  main:has(.interactive) {width:min(1200px,94%)}
+  .interactive {display:grid;grid-template-columns: minmax(0,1fr) minmax(315px,34%);gap:16px;align-items:start}
+  .interactive .paper,.interactive .sheet {margin-top:0;max-height:78vh;overflow:auto;padding:15px;scrollbar-width:thin}
+  .sheet .accents {top:-15px}
+  .parts:not(.options) {grid-template-columns:1fr}
+  .parts.options {grid-template-columns:1fr 1fr}
+  .parts select {font-size:14px}
+  .parts.long-options {grid-template-columns:1fr}
+}
+@media(max-width:700px) {
+  .study-summary {grid-template-columns:1fr;gap:12px}
+  .study-summary .shortcut {padding:12px}
+  .parts {grid-template-columns:1fr}
+  .sheet,.report {padding:12px}
+  .sheet .accents button {font-size:15px;padding:4px 7px}
+  .metrics div {padding:10px}
+  .part span {min-width:20px}
+}
+
